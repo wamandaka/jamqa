@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "JamQA - Enterprise Bug & Session Recorder",
+  "version": "1.0.0",
+  "description": "One-click QA bug capture, video session recording, network & console log inspector.",
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "desktopCapture",
+    "scripting",
+    "storage",
+    "webRequest",
+    "unlimitedStorage",
+    "offscreen"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/injected.ts"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/index.ts"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/content/injected.ts",
+        "src/offscreen/offscreen.html",
+        "assets/*"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

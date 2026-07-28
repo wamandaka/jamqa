@@ -1,0 +1,21 @@
+node_modules
+dist
+.dist
+build
+.cache
+*.log
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Extension build
+apps/extension/dist
+
+# Prisma
+apps/backend/prisma/*.db
+apps/backend/prisma/*.db-journal
+
+# MinIO data
+.minio-data

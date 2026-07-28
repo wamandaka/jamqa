@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DEVELOPER
+  QA
+  VIEWER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ReportPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ConsoleLogLevel {
+  LOG
+  INFO
+  WARN
+  ERROR
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  fullName     String
+  avatarUrl    String?
+  role         Role         @default(QA)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  
+  teamMembers  TeamMember[]
+  reports      Report[]     @relation("ReportAuthor")
+  assigned     Report[]     @relation("ReportAssignee")
+  comments     Comment[]
+}
+
+model Team {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  members    TeamMember[]
+  workspaces Workspace[]
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  userId    String
+  role      Role     @default(DEVELOPER)
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+}
+
+model Workspace {
+  id        String   @id @default(uuid())
+  teamId    String
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  team    Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  reports Report[]
+}
+
+model Report {
+  id          String         @id @default(uuid())
+  workspaceId String
+  authorId    String
+  assigneeId  String?
+  title       String
+  description String?
+  status      ReportStatus   @default(OPEN)
+  priority    ReportPriority @default(MEDIUM)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author      User         @relation("ReportAuthor", fields: [authorId], references: [id])
+  assignee    User?        @relation("ReportAssignee", fields: [assigneeId], references: [id])
+
+  video       Video?
+  screenshot  Screenshot?
+  environment Environment?
+  domSnapshot DomSnapshot?
+  networkLogs NetworkLog[]
+  consoleLogs ConsoleLog[]
+  comments    Comment[]
+  attachments Attachment[]
+}
+
+model Video {
+  id            String   @id @default(uuid())
+  reportId      String   @unique
+  s3Key         String
+  url           String
+  durationMs    Int
+  fileSizeBytes BigInt
+  mimeType      String   @default("video/webm")
+  createdAt     DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model Screenshot {
+  id        String   @id @default(uuid())
+  reportId  String   @unique
+  s3Key     String
+  url       String
+  width     Int
+  height    Int
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model Environment {
+  id               String   @id @default(uuid())
+  reportId         String   @unique
+  pageUrl          String
+  browserName      String
+  browserVersion   String
+  osName           String
+  osVersion        String
+  viewport         String
+  screenResolution String
+  timezone         String
+  userLanguage     String
+  extensionVersion String
+  timestamp        DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model DomSnapshot {
+  id                     String   @id @default(uuid())
+  reportId               String   @unique
+  pageTitle              String
+  htmlTree               String   @db.Text
+  selectedElementSelector String?
+  createdAt              DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model ConsoleLog {
+  id         String          @id @default(uuid())
+  reportId   String
+  level      ConsoleLogLevel
+  message    Json
+  stackTrace String?         @db.Text
+  timestamp  DateTime
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model NetworkLog {
+  id              String   @id @default(uuid())
+  reportId        String
+  method          String
+  url             String
+  statusCode      Int?
+  durationMs      Int
+  requestHeaders  Json?
+  responseHeaders Json?
+  requestBody     Json?
+  responseBody    Json?
+  error           String?
+  timestamp       DateTime
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  reportId  String
+  authorId  String
+  text      String   @db.Text
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id])
+}
+
+model Attachment {
+  id        String   @id @default(uuid())
+  reportId  String
+  fileName  String
+  s3Key     String
+  mimeType  String
+  sizeBytes BigInt
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
